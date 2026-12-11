@@ -101,6 +101,55 @@ app.post('/verify', async (req, res) => {
     }
 });
 
+// ========================================================
+// Message board routes (Part 3)
+// These must stay ABOVE the app.get('*') fallback below,
+// or the fallback would answer these requests first.
+// ========================================================
+
+// Get the 20 newest messages
+app.get('/messages', async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('messages')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(20);
+
+        if (error) throw error;
+
+        res.json({ success: true, messages: data });
+    } catch (error) {
+        console.error('Get messages error:', error);
+        res.status(500).json({ success: false, message: error.message || 'Error loading messages' });
+    }
+});
+
+// Save a new message: body { name, text }
+app.post('/messages', async (req, res) => {
+    const { name, text } = req.body;
+
+    // Reject an empty message (spaces only counts as empty)
+    if (!text || !text.trim()) {
+        return res.status(400).json({ success: false, message: 'Message cannot be empty.' });
+    }
+
+    try {
+        const { data, error } = await supabase
+            .from('messages')
+            .insert({ name: name || 'Anonymous', text: text.trim() })
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        res.json({ success: true, message: data });
+    } catch (error) {
+        console.error('Post message error:', error);
+        res.status(500).json({ success: false, message: error.message || 'Error saving message' });
+    }
+});
+
 // Fallback route to serve React frontend for any unmatched routes
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, '../client/build/index.html'));
