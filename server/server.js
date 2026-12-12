@@ -21,6 +21,15 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
 });
 
+// A second client used ONLY for database tables (like messages).
+// The client above also handles logins, and after signInWithPassword it can
+// keep that user's session in memory. Database calls would then run as that
+// user and be blocked by Row Level Security. This client never logs anyone
+// in, so it always uses the secret key, which is allowed to read and write.
+const db = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+});
+
 const app = express();
 app.use(express.json());
 
@@ -110,7 +119,7 @@ app.post('/verify', async (req, res) => {
 // Get the 20 newest messages
 app.get('/messages', async (req, res) => {
     try {
-        const { data, error } = await supabase
+        const { data, error } = await db
             .from('messages')
             .select('*')
             .order('created_at', { ascending: false })
@@ -135,7 +144,7 @@ app.post('/messages', async (req, res) => {
     }
 
     try {
-        const { data, error } = await supabase
+        const { data, error } = await db
             .from('messages')
             .insert({ name: name || 'Anonymous', text: text.trim() })
             .select()
