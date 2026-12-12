@@ -149,3 +149,57 @@ button:hover {
     background: linear-gradient(135deg, #cc0000, #ff4444);
 }
 /* ADDED: Dashboard Styles Section - End */
+/* ---------- Message board (Part 3) ---------- */
+.message-board {
+    text-align: left;
+    margin: 20px 0;
+}
+.message-form {
+    display: flex;
+    gap: 8px;
+}
+.message-form input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #ffb3d1;
+    border-radius: 8px;
+    font-family: inherit;
+}
+.message-form button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #ff4d94;
+    color: white;
+    font-family: inherit;
+    cursor: pointer;
+}
+.board-status {
+    color: #c2185b;
+    font-size: 13px;
+}
+.message-list {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    max-height: 260px;
+    overflow-y: auto;
+}
+.message-list li {
+    background: #fff5fa;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+}
+.message-list li p {
+    margin: 4px 0 0;
+}
+.message-time {
+    font-size: 11px;
+    color: #a0688f;
+    margin-left: 8px;
+}
+.message-list .empty {
+    color: #a0688f;
+    background: none;
+}

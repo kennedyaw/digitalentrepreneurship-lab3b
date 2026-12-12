@@ -21,6 +21,15 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
 });
 
+// A second client used ONLY for database tables (like messages).
+// The client above also handles logins, and after signInWithPassword it can
+// keep that user's session in memory. Database calls would then run as that
+// user and be blocked by Row Level Security. This client never logs anyone
+// in, so it always uses the secret key, which is allowed to read and write.
+const db = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+});
+
 const app = express();
 app.use(express.json());
 
@@ -98,6 +107,55 @@ app.post('/verify', async (req, res) => {
     } catch (error) {
         console.error('Verification error:', error);
         res.status(500).json({ success: false, message: 'Error verifying email' });
+    }
+});
+
+// ========================================================
+// Message board routes (Part 3)
+// These must stay ABOVE the app.get('*') fallback below,
+// or the fallback would answer these requests first.
+// ========================================================
+
+// Get the 20 newest messages
+app.get('/messages', async (req, res) => {
+    try {
+        const { data, error } = await db
+            .from('messages')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(20);
+
+        if (error) throw error;
+
+        res.json({ success: true, messages: data });
+    } catch (error) {
+        console.error('Get messages error:', error);
+        res.status(500).json({ success: false, message: error.message || 'Error loading messages' });
+    }
+});
+
+// Save a new message: body { name, text }
+app.post('/messages', async (req, res) => {
+    const { name, text } = req.body;
+
+    // Reject an empty message (spaces only counts as empty)
+    if (!text || !text.trim()) {
+        return res.status(400).json({ success: false, message: 'Message cannot be empty.' });
+    }
+
+    try {
+        const { data, error } = await db
+            .from('messages')
+            .insert({ name: name || 'Anonymous', text: text.trim() })
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        res.json({ success: true, message: data });
+    } catch (error) {
+        console.error('Post message error:', error);
+        res.status(500).json({ success: false, message: error.message || 'Error saving message' });
     }
 });
 
